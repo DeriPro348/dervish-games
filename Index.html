@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dervish Games</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111218;color:#eee;font-family:Arial,sans-serif}
+header{height:70px;background:#1a1b24;display:flex;align-items:center;justify-content:space-between;padding:0 7%;border-bottom:1px solid #292a35}
+.logo{font-size:23px;font-weight:bold;color:#9b8aff}
+nav a{color:#ccc;text-decoration:none;margin-left:20px}
+nav a:hover{color:white}
+main{max-width:1100px;margin:auto;padding:45px 20px}
+.welcome{background:#1c1e29;padding:40px;border-radius:14px;margin-bottom:40px}
+.welcome h1{font-size:34px;margin-top:0}
+.welcome p{color:#aaa;line-height:1.6}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.game{background:#1c1e29;border-radius:12px;overflow:hidden;border:1px solid #292b35}
+.cover{height:140px;background:#292b40;display:flex;align-items:center;justify-content:center;font-size:45px}
+.info{padding:17px}
+.info p{color:#999;font-size:14px}
+footer{text-align:center;padding:30px;color:#666;margin-top:50px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">Dervish Games</div>
+<nav>
+<a href="index.html">Главная</a>
+<a href="#games">Игры</a>
+</nav>
+</header>
+
+<main>
+<section class="welcome">
+<h1>Твоя игровая площадка</h1>
+<p>Добро пожаловать в Dervish Games! Здесь собраны браузерные игры, в которые можно играть прямо на сайте.</p>
+</section>
+
+<h2 id="games">🎮 Игровой каталог</h2>
+
+<div class="games">
+<div class="game">
+<div class="cover">🎮</div>
+<div class="info"><h3>Первая игра</h3><p>Скоро появится в магазине.</p></div>
+</div>
+<div class="game">
+<div class="cover">🚀</div>
+<div class="info"><h3>Вторая игра</h3><p>Скоро появится в магазине.</p></div>
+</div>
+<div class="game">
+<div class="cover">⚔️</div>
+<div class="info"><h3>Третья игра</h3><p>Скоро появится в магазине.</p></div>
+</div>
+</div>
+</main>
+
+<footer>Dervish Games © 2026</footer>
+</body>
+</html>
