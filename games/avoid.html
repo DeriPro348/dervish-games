@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DERVISH SPACE</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    background:#080d19;
+    color:white;
+    font-family:Arial,sans-serif;
+    display:flex;
+    justify-content:center;
+    min-height:100vh;
+}
+.game{
+    width:100%;
+    max-width:500px;
+    padding:15px;
+}
+header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+}
+h1{
+    font-size:22px;
+    letter-spacing:3px;
+    color:#65dfff;
+    margin:5px 0;
+}
+.stats{
+    display:flex;
+    justify-content:space-between;
+    background:#121d30;
+    border:1px solid #253b5b;
+    border-radius:12px;
+    padding:13px;
+    margin-bottom:12px;
+}
+.stat{text-align:center}
+.stat small{color:#8da8c8}
+.stat strong{display:block;font-size:20px;margin-top:4px}
+canvas{
+    width:100%;
+    display:block;
+    background:#050b18;
+    border:2px solid #1b385d;
+    border-radius:15px;
+    touch-action:none;
+}
+.controls{
+    display:flex;
+    gap:12px;
+    margin-top:12px;
+}
+button{
+    border:1px solid #28547b;
+    background:#142843;
+    color:white;
+    border-radius:12px;
+    padding:14px;
+    font-size:16px;
+    cursor:pointer;
+}
+.controls button{flex:1}
+button:active{background:#23608d}
+#start{
+    width:100%;
+    margin-top:12px;
+    background:#087eae;
+    font-weight:bold;
+}
+.info{
+    text-align:center;
+    color:#7891b2;
+    font-size:13px;
+    margin-top:12px;
+}
+</style>
+</head>
+
+<body>
+<div class="game">
+
+<header>
+<h1>🚀 DERVISH SPACE</h1>
+<button id="pause">Ⅱ</button>
+</header>
+
+<div class="stats">
+<div class="stat">
+<small>ОЧКИ</small>
+<strong id="score">0</strong>
+</div>
+<div class="stat">
+<small>ЖИЗНИ</small>
+<strong id="lives">❤️❤️❤️</strong>
+</div>
+<div class="stat">
+<small>РЕКОРД</small>
+<strong id="best">0</strong>
+</div>
+</div>
+
+<canvas id="canvas" width="480" height="720"></canvas>
+
+<div class="controls">
+<button id="left">◀ ВЛЕВО</button>
+<button id="right">ВПРАВО ▶</button>
+</div>
+
+<button id="start">НАЧАТЬ ИГРУ</button>
+
+<div class="info">
+Уклоняйся от астероидов!<br>
+Компьютер: A / D или стрелки<br>
+Телефон: кнопки или перемещение пальцем по полю
+</div>
+
+</div>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+const W=480,H=720;
+
+let ship={x:240,y:610,w:34,h:48};
+let asteroids=[];
+let stars=[];
+let particles=[];
+let score=0;
+let lives=3;
+let best=Number(localStorage.getItem("dervishBest")||0);
+let running=false;
+let paused=false;
+let gameOver=false;
+let last=0;
+let spawn=0;
+let keys={left:false,right:false};
+let difficulty=1;
+
+document.getElementById("best").textContent=best;
+
+for(let i=0;i<100;i++){
+ stars.push({
+  x:Math.random()*W,
+  y:Math.random()*H,
+  s:Math.random()*2+0.5,
+  v:Math.random()*2+0.5
+ });
+}
+
+function updateStats(){
+ document.getElementById("score").textContent=Math.floor(score);
+ document.getElementById("lives").textContent="❤️".repeat(lives)+"🖤".repeat(3-lives);
+ document.getElementById("best").textContent=best;
+}
+
+function drawShip(){
+ ctx.save();
+ ctx.translate(ship.x,ship.y);
+
+ // Двигатель
+ ctx.fillStyle="#ff9d38";
+ ctx.beginPath();
+ ctx.moveTo(-8,18);
+ ctx.lineTo(0,42+Math.random()*9);
+ ctx.lineTo(8,18);
+ ctx.fill();
+
+ ctx.fillStyle="#54dfff";
+ ctx.beginPath();
+ ctx.moveTo(0,-25);
+ ctx.lineTo(19,20);
+ ctx.lineTo(0,12);
+ ctx.lineTo(-19,20);
+ ctx.closePath();
+ ctx.fill();
+
+ ctx.fillStyle="#d9f9ff";
+ ctx.beginPath();
+ ctx.moveTo(0,-17);
+ ctx.lineTo(8,12);
+ ctx.lineTo(-8,12);
+ ctx.closePath();
+ ctx.fill();
+
+ ctx.fillStyle="#167ba8";
+ ctx.beginPath();
+ ctx.arc(0,2,5,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.restore();
+}
+
+function drawAsteroid(a){
+ ctx.save();
+ ctx.translate(a.x,a.y);
+ ctx.rotate(a.rotation);
+
+ ctx.fillStyle="#8a94a5";
+ ctx.strokeStyle="#c1ccdc";
+ ctx.lineWidth=2;
+
+ ctx.beginPath();
+ for(let i=0;i<9;i++){
+  let angle=i*Math.PI*2/9;
+  let r=a.r*(0.8+Math.sin(i*12)*0.15);
+  let x=Math.cos(angle)*r;
+  let y=Math.sin(angle)*r;
+  if(i===0)ctx.moveTo(x,y);
+  else ctx.lineTo(x,y);
+ }
+ ctx.closePath();
+ ctx.fill();
+ ctx.stroke();
+
+ ctx.fillStyle="#566174";
+ ctx.beginPath();
+ ctx.arc(-a.r*.25,-a.r*.15,a.r*.2,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.restore();
+}
+
+function spawnAsteroid(){
+ let r=17+Math.random()*20;
+ asteroids.push({
+  x:30+Math.random()*(W-60),
+  y:-r,
+  r:r,
+  speed:2.5+Math.random()*2+difficulty*.45,
+  rotation:Math.random()*6,
+  spin:(Math.random()-.5)*.05
+ });
+}
+
+function collision(a){
+ let dx=ship.x-a.x;
+ let dy=ship.y-a.y;
+ return Math.hypot(dx,dy)<a.r+19;
+}
+
+function explosion(x,y){
+ for(let i=0;i<12;i++){
+  particles.push({
+   x,y,
+   vx:(Math.random()-.5)*6,
+   vy:(Math.random()-.5)*6,
+   life:30
+  });
+ }
+}
+
+function drawBackground(dt){
+ ctx.fillStyle="#050b18";
+ ctx.fillRect(0,0,W,H);
+
+ for(let s of stars){
+  s.y+=s.v*dt*.06;
+  if(s.y>H)s.y=0;
+
+  ctx.fillStyle="white";
+  ctx.globalAlpha=.3+s.s*.25;
+  ctx.fillRect(s.x,s.y,s.s,s.s);
+ }
+ ctx.globalAlpha=1;
+}
+
+function draw(){
+ drawBackground(16);
+
+ for(let a of asteroids)drawAsteroid(a);
+
+ for(let p of particles){
+  ctx.fillStyle="#65dfff";
+  ctx.globalAlpha=p.life/30;
+  ctx.fillRect(p.x,p.y,4,4);
+ }
+ ctx.globalAlpha=1;
+
+ if(lives>0)drawShip();
+}
+
+function update(dt){
+ if(!running||paused||gameOver)return;
+
+ let step=Math.min(dt,40)/16.67;
+
+ score+=step;
+ difficulty=1+score/500;
+
+ if(keys.left)ship.x-=5*step;
+ if(keys.right)ship.x+=5*step;
+
+ ship.x=Math.max(22,Math.min(W-22,ship.x));
+
+ spawn+=dt;
+
+ if(spawn>Math.max(230,850-difficulty*35)){
+  spawn=0;
+  spawnAsteroid();
+ }
+
+ for(let a of asteroids){
+  a.y+=a.speed*step;
+  a.rotation+=a.spin*step;
+
+  if(collision(a)){
+   explosion(a.x,a.y);
+   a.y=H+100;
+   lives--;
+   updateStats();
+
+   if(lives<=0)endGame();
+  }
+ }
+
+ asteroids=asteroids.filter(a=>a.y<H+60);
+
+ for(let p of particles){
+  p.x+=p.vx*step;
+  p.y+=p.vy*step;
+  p.life-=step;
+ }
+ particles=particles.filter(p=>p.life>0);
+
+ if(score>best){
+  best=Math.floor(score);
+  localStorage.setItem("dervishBest",best);
+ }
+
+ updateStats();
+}
+
+function loop(time){
+ let dt=time-last||16;
+ last=time;
+
+ update(dt);
+ draw();
+
+ requestAnimationFrame(loop);
+}
+
+function startGame(){
+ score=0;
+ lives=3;
+ difficulty=1;
+ spawn=0;
+ asteroids=[];
+ particles=[];
+ ship.x=W/2;
+ running=true;
+ paused=false;
+ gameOver=false;
+
+ document.getElementById("start").textContent="НАЧАТЬ ЗАНОВО";
+ document.getElementById("pause").textContent="Ⅱ";
+
+ updateStats();
+}
+
+function endGame(){
+ running=false;
+ gameOver=true;
+ document.getElementById("start").textContent="ИГРАТЬ ЕЩЁ РАЗ";
+}
+
+document.getElementById("start").onclick=startGame;
+
+document.getElementById("pause").onclick=()=>{
+ if(!running)return;
+ paused=!paused;
+ document.getElementById("pause").textContent=paused?"▶":"Ⅱ";
+};
+
+function bindButton(id,direction){
+ let b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  keys[direction]=true;
+ });
+ b.addEventListener("pointerup",()=>keys[direction]=false);
+ b.addEventListener("pointerleave",()=>keys[direction]=false);
+ b.addEventListener("pointercancel",()=>keys[direction]=false);
+}
+
+bindButton("left","left");
+bindButton("right","right");
+
+document.addEventListener("keydown",e=>{
+ if(["ArrowLeft","ArrowRight","a","d","A","D"].includes(e.key))
+  e.preventDefault();
+
+ if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a")keys.left=true;
+ if(e.key==="ArrowRight"||e.key.toLowerCase()==="d")keys.right=true;
+});
+
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a")keys.left=false;
+ if(e.key==="ArrowRight"||e.key.toLowerCase()==="d")keys.right=false;
+});
+
+canvas.addEventListener("pointermove",e=>{
+ if(e.pointerType==="touch"&&running&&!paused){
+  let rect=canvas.getBoundingClientRect();
+  ship.x=(e.clientX-rect.left)/rect.width*W;
+ }
+});
+
+canvas.addEventListener("pointerdown",e=>{
+ if(e.pointerType==="touch"&&running&&!paused){
+  let rect=canvas.getBoundingClientRect();
+  ship.x=(e.clientX-rect.left)/rect.width*W;
+ }
+});
+
+updateStats();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+  </html>
