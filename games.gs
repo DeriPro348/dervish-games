@@ -11,7 +11,7 @@ const games = [
     // Новые игры будем добавлять сюда
 ];
 
-const catalog = document.getElementById("games");
+const catalog = document.getElementById("games-list");
 
 games.forEach(game => {
     const card = document.createElement("article");
